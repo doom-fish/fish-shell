@@ -112,6 +112,7 @@ use crate::{
 #[cfg(not(windows))]
 use crate::wutil::fstat;
 use assert_matches::assert_matches;
+
 use fish_common::{
     EscapeFlags, EscapeStringStyle, STDERR_FD, STDIN_FD, STDOUT_FD, ScopeGuard, escape,
     escape_string, escape_string_with_quote, exit_without_destructors, get_obfuscation_read_char,
@@ -134,6 +135,8 @@ use nix::{
     fcntl,
     unistd::{self, tcgetpgrp, tcsetpgrp},
 };
+#[cfg(not(windows))]
+use libc::EISDIR;
 use nix::{
     fcntl::OFlag,
     sys::{
