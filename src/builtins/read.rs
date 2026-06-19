@@ -22,11 +22,11 @@ use fish_common::{UnescapeStringStyle, escape, read_blocked, unescape_string};
 use fish_wcstringutil::{split_about, split_string_tok};
 use fish_widestring::bytes2wcstring;
 use nix::unistd::{Whence, lseek};
-use std::{
-    num::NonZeroUsize,
-    os::fd::{BorrowedFd, RawFd},
-    sync::atomic::Ordering,
-};
+use std::{num::NonZeroUsize, sync::atomic::Ordering};
+#[cfg(unix)]
+use std::os::fd::{BorrowedFd, RawFd};
+#[cfg(windows)]
+use osfd_win::{BorrowedFd, RawFd};
 
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum TokenOutputMode {

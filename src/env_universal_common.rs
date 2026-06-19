@@ -202,6 +202,11 @@ impl EnvUniversal {
         };
 
         let real_path = wrealpath(&self.vars_path).unwrap_or_else(|_| self.vars_path.clone());
+        #[cfg(windows)]
+        let real_path = {
+            let posix_utf8: String = real_path.chars().collect();
+            WString::from_str(&posix_rt::pathconv::posix_to_win_str(&posix_utf8))
+        };
         match rewrite_via_temporary_file(&real_path, rewrite) {
             Ok((file_id, potential_update)) => {
                 self.last_read_file_id = file_id;

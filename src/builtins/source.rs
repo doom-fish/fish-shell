@@ -6,7 +6,10 @@ use crate::{
 use fish_common::{FilenameRef, escape};
 use fish_widestring::str2wcstring;
 use nix::{fcntl::OFlag, sys::stat::Mode};
+#[cfg(unix)]
 use std::os::fd::AsRawFd as _;
+#[cfg(windows)]
+use osfd_win::AsRawFd as _;
 
 /// The  source builtin, sometimes called `.`. Evaluates the contents of a file in the current
 /// context.

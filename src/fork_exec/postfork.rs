@@ -12,8 +12,14 @@ use nix::errno::Errno;
 use nix::unistd::getpid;
 use std::ffi::CStr;
 use std::num::NonZeroU32;
+#[cfg(unix)]
 use std::os::fd::{AsRawFd as _, BorrowedFd};
+#[cfg(windows)]
+use osfd_win::{AsRawFd as _, BorrowedFd};
+#[cfg(unix)]
 use std::os::unix::fs::MetadataExt as _;
+#[cfg(windows)]
+use osfd_win::fs::MetadataExt as _;
 use std::time::Duration;
 
 /// The number of times to try to call fork() before giving up.
@@ -536,7 +542,10 @@ fn get_interpreter<'a>(command: &CStr, buffer: &'a mut [u8]) -> Option<&'a CStr>
 mod tests {
     use super::get_interpreter;
     use std::ffi::CString;
+    #[cfg(unix)]
     use std::os::unix::ffi::OsStrExt as _;
+    #[cfg(windows)]
+    use osfd_win::ffi::OsStrExt as _;
 
     #[test]
     fn test_get_interpreter_returns_none_on_embedded_nul() {

@@ -3,8 +3,11 @@
 #[cfg(test)]
 mod tests {
     use std::fs::File;
-
     use nix::fcntl::{FcntlArg, fcntl};
+    #[cfg(unix)]
+    use std::os::fd::AsRawFd as _;
+    #[cfg(windows)]
+    use osfd_win::AsRawFd as _;
 
     #[test]
     fn test_fd_cloexec() {

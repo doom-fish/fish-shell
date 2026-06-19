@@ -28,7 +28,7 @@ pub struct Autoload {
     env_var_name: &'static wstr,
 
     /// A map from command to the files we have autoloaded.
-    autoloaded_files: HashMap<WString, FileId>,
+    autoloaded_files: HashMap<WString, AutoloadedFile>,
 
     /// The list of commands that we are currently autoloading.
     current_autoloading: HashSet<WString>,
@@ -46,7 +46,13 @@ pub fn has_asset(cmd: &str) -> bool {
     Asset::get(cmd).is_some()
 }
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone)]
+struct AutoloadedFile {
+    path: WString,
+    file_id: FileId,
+}
+
+#[derive(Clone, Copy, Eq, PartialEq)]
 enum AssetDir {
     Functions,
     Completions,
@@ -219,13 +225,19 @@ impl Autoload {
         };
 
         let file_id = match &file {
-            AutoloadableFileInfo::OnDisk { file_id, .. } => file_id,
-            AutoloadableFileInfo::Embedded { .. } => &INVALID_FILE_ID,
+            AutoloadableFileInfo::OnDisk { file_id, .. } => file_id.clone(),
+            AutoloadableFileInfo::Embedded { .. } => INVALID_FILE_ID,
+        };
+        let resolved_path: WString = match &file {
+            AutoloadableFileInfo::OnDisk { path, .. } => path.clone(),
+            AutoloadableFileInfo::Embedded { path } => WString::from(path.as_str()),
         };
 
         // Is this file the same as what we previously autoloaded?
+        // Compare both the resolved path and the file identity: a change in either (a different
+        // directory won the path search, or the same file was modified) means we must re-source.
         if let Some(loaded_file) = self.autoloaded_files.get(cmd) {
-            if *loaded_file == *file_id {
+            if loaded_file.file_id == file_id && loaded_file.path == resolved_path {
                 // The file has been autoloaded and is unchanged.
                 return AutoloadResult::Loaded;
             }
@@ -233,8 +245,13 @@ impl Autoload {
 
         // We're going to (tell our caller to) autoload this command.
         self.current_autoloading.insert(cmd.to_owned());
-        self.autoloaded_files
-            .insert(cmd.to_owned(), file_id.clone());
+        self.autoloaded_files.insert(
+            cmd.to_owned(),
+            AutoloadedFile {
+                path: resolved_path,
+                file_id,
+            },
+        );
         AutoloadResult::Path(match file {
             AutoloadableFileInfo::OnDisk { path, .. } => AutoloadPath::OnDisk(path),
             AutoloadableFileInfo::Embedded { path } => AutoloadPath::Embedded(path),

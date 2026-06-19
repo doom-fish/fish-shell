@@ -4,7 +4,11 @@ use cfg_if::cfg_if;
 use fish_widestring::{WString, bytes2wcstring, wcs2zstring, wstr};
 use libc::{S_IFBLK, S_IFCHR, S_IFDIR, S_IFIFO, S_IFLNK, S_IFMT, S_IFREG, S_IFSOCK};
 use nix::{errno::Errno, fcntl::AtFlags, sys::stat::fstatat};
-use std::{cell::Cell, io, os::unix::prelude::BorrowedFd, ptr::NonNull};
+use std::{cell::Cell, io, ptr::NonNull};
+#[cfg(unix)]
+use std::os::fd::{BorrowedFd, RawFd};
+#[cfg(windows)]
+use osfd_win::{BorrowedFd, RawFd};
 
 /// Types of files that may be in a directory.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -414,7 +418,10 @@ mod tests {
         File::create(makepath(regname)).unwrap();
         #[cfg(not(cygwin))]
         {
+            #[cfg(unix)]
             use std::os::unix::fs::symlink;
+            #[cfg(windows)]
+            use osfd_win::fs::symlink;
 
             symlink(makepath(regname), makepath(reglinkname)).unwrap();
             symlink(makepath(dirname), makepath(dirlinkname)).unwrap();

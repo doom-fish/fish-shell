@@ -8,16 +8,20 @@ use fish_widestring::{
 };
 use libc::{SIG_IGN, SIGTTOU, STDERR_FILENO, STDIN_FILENO, STDOUT_FILENO};
 use nix::unistd;
+#[cfg(unix)]
+use std::os::fd::{AsRawFd, BorrowedFd, RawFd};
+#[cfg(windows)]
+use osfd_win::{AsRawFd, BorrowedFd, RawFd};
+#[cfg(unix)]
+use std::os::unix::ffi::OsStrExt as _;
+#[cfg(windows)]
+use osfd_win::ffi::OsStrExt as _;
 use std::{
     cell::{Cell, RefCell},
     env,
     io::Read,
     mem,
     ops::{Deref, DerefMut},
-    os::{
-        fd::{AsRawFd, BorrowedFd, RawFd},
-        unix::ffi::OsStrExt as _,
-    },
     rc::Rc,
     sync::{
         Arc, LazyLock,
