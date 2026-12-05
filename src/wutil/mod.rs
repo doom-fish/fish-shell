@@ -57,7 +57,18 @@ pub fn wopendir(name: &wstr) -> *mut libc::DIR {
 
 /// Wide character version of stat().
 pub fn wstat(file_name: &wstr) -> io::Result<fs::Metadata> {
-    fs::metadata(wcs2native_os(file_name))
+    let res = fs::metadata(wcs2native_os(file_name));
+    #[cfg(windows)]
+    if let Err(ref e) = res {
+        let errno = e
+            .raw_os_error()
+            .map(|c| posix_rt::Errno::from_windows(c as u32))
+            .filter(|e| *e != posix_rt::Errno::UnknownErrno)
+            .or_else(|| posix_rt::Errno::try_from(io::Error::from(e.kind())).ok())
+            .unwrap_or(posix_rt::Errno::UnknownErrno);
+        errno.set();
+    }
+    res
 }
 
 /// Wide character version of lstat().
