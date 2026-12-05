@@ -4,10 +4,6 @@ use fish_widestring::prelude::*;
 use nix::errno::Errno;
 use rand::{SeedableRng as _, rngs::SmallRng};
 use std::{cmp::Ordering, ffi::CStr, io::Write as _, time};
-#[cfg(unix)]
-use std::os::fd::{BorrowedFd, RawFd};
-#[cfg(windows)]
-use osfd_win::{BorrowedFd, RawFd};
 
 /// Compares two wide character strings with an (arguably) intuitive ordering. This function tries
 /// to order strings in a way which is intuitive to humans with regards to sorting strings

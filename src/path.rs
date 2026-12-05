@@ -314,6 +314,19 @@ fn executable_extensions() -> &'static [WString] {
     .as_slice()
 }
 
+#[cfg(windows)]
+fn executable_extensions_wide() -> &'static [Vec<u16>] {
+    static EXTS_WIDE: std::sync::OnceLock<Vec<Vec<u16>>> = std::sync::OnceLock::new();
+    EXTS_WIDE
+        .get_or_init(|| {
+            executable_extensions()
+                .iter()
+                .map(|ext| ext.to_string().encode_utf16().collect())
+                .collect()
+        })
+        .as_slice()
+}
+
 /// Case-insensitive (ASCII) `s.ends_with(suffix)` over wide strings, allocation
 /// free — used for the per-candidate `%PATHEXT%` suffix test on the hot path.
 #[cfg(windows)]
@@ -436,7 +449,7 @@ fn path_get_path_core<S: AsRef<wstr>>(cmd: &wstr, pathsv: &[S]) -> GetPathResult
         if md.is_file() {
             #[cfg(windows)]
             if !is_executable_file(path) {
-                return Err(Errno(EACCES));
+                return Err(Errno::EACCES);
             }
             Ok(())
         } else {
@@ -449,18 +462,63 @@ fn path_get_path_core<S: AsRef<wstr>>(cmd: &wstr, pathsv: &[S]) -> GetPathResult
     // each %PATHEXT% extension (`cmd.exe`, `cmd.bat`, …) and return the first hit.
     // On success the *resolved* path (with extension) is returned, so the caller
     // hands CreateProcessW a real file. On other platforms this is just test_path.
+    #[cfg(windows)]
+    let mut wide_buf: Vec<u16> = Vec::with_capacity(260);
+    #[cfg(windows)]
+    let mut resolve = |base: &wstr| -> Result<WString, Errno> {
+        const FILE_ATTRIBUTE_DIRECTORY: u32 = 0x10;
+        const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
+        const ERROR_PATH_NOT_FOUND: u32 = 3;
+
+        posix_rt::pathconv::posix_to_wide(&wcs2osstring(base), &mut wide_buf);
+        let base_len = wide_buf.len().saturating_sub(1);
+        let first_err = match posix_rt::pathconv::file_attributes_wide(&wide_buf) {
+            Ok(attrs) => {
+                if (attrs & FILE_ATTRIBUTE_REPARSE_POINT) != 0 {
+                    match test_path(base) {
+                        Ok(()) => return Ok(base.to_owned()),
+                        Err(e) => e,
+                    }
+                } else if (attrs & FILE_ATTRIBUTE_DIRECTORY) != 0 {
+                    Errno::EACCES
+                } else if is_executable_file(base) {
+                    return Ok(base.to_owned());
+                } else {
+                    Errno::EACCES
+                }
+            }
+            Err(ERROR_PATH_NOT_FOUND) => return Err(Errno::ENOENT),
+            Err(win_err) => posix_rt::errno::Errno::from_windows(win_err),
+        };
+
+        for (ext, ext_wide) in executable_extensions()
+            .iter()
+            .zip(executable_extensions_wide().iter())
+        {
+            wide_buf.truncate(base_len);
+            wide_buf.extend_from_slice(ext_wide);
+            wide_buf.push(0);
+            if let Ok(attrs) = posix_rt::pathconv::file_attributes_wide(&wide_buf) {
+                if (attrs & FILE_ATTRIBUTE_REPARSE_POINT) != 0 {
+                    let mut cand = base.to_owned();
+                    cand.push_utfstr(ext);
+                    if test_path(&cand).is_ok() {
+                        return Ok(cand);
+                    }
+                } else if (attrs & FILE_ATTRIBUTE_DIRECTORY) == 0 {
+                    let mut cand = base.to_owned();
+                    cand.push_utfstr(ext);
+                    return Ok(cand);
+                }
+            }
+        }
+        Err(first_err)
+    };
+    #[cfg(not(windows))]
     let resolve = |base: &wstr| -> Result<WString, Errno> {
         let first = test_path(base);
         if first.is_ok() {
             return Ok(base.to_owned());
-        }
-        #[cfg(windows)]
-        for ext in executable_extensions() {
-            let mut cand = base.to_owned();
-            cand.push_utfstr(ext);
-            if test_path(&cand).is_ok() {
-                return Ok(cand);
-            }
         }
         Err(first.unwrap_err())
     };

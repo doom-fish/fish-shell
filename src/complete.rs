@@ -2099,7 +2099,7 @@ impl<'ctx, 'parser> Completer<'ctx, 'parser> {
             let desc = wgettext_fmt!(COMPLETE_USER_DESC, &pw_name);
             let mut flags = CompleteFlags::NO_SPACE;
             if r#match.requires_full_replacement() {
-                flags |= CompleteFlags::DONT_ESCAPE;
+                flags.wants_escaping = WantsEscaping::No;
             }
             let _ = self.completions.add(Completion::new(
                 if r#match.requires_full_replacement() {
@@ -2413,10 +2413,18 @@ impl CmdString {
     }
 
     fn basename<'a>(&'a self, cmd_orig: &'a wstr) -> &'a wstr {
-        self.path_last_slash_pos
+        let name = self
+            .path_last_slash_pos
             .map_or(cmd_orig, |path_last_slash_pos| {
                 self.path.slice_from(path_last_slash_pos + 1)
-            })
+            });
+        #[cfg(windows)]
+        if strip_dot_exe_suffix(cmd_orig).is_none() {
+            if let Some(stripped) = strip_dot_exe_suffix(name) {
+                return stripped;
+            }
+        }
+        name
     }
 }
 

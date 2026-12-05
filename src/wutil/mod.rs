@@ -14,7 +14,7 @@ pub use wcstoi::{
     fish_wcstoi, fish_wcstol, fish_wcstol_radix, fish_wcstoul, wcstoi, wcstoi_opts, wcstoi_partial,
 };
 
-use crate::{fds::BorrowedFdFile, flog, signal::SigChecker};
+use crate::{fds::BorrowedFdFile, signal::SigChecker};
 use fish_util::perror;
 use fish_wcstringutil::join_strings;
 use fish_widestring::{
@@ -27,9 +27,9 @@ use fish_widestring::str2wcstring;
 use fish_widestring::osstr2wcstring;
 use nix::unistd::{self, AccessFlags};
 #[cfg(unix)]
-use std::os::fd::RawFd;
+use std::os::fd::{BorrowedFd, RawFd};
 #[cfg(windows)]
-use osfd_win::RawFd;
+use osfd_win::{BorrowedFd, RawFd};
 use std::{
     ffi::OsStr,
     fs::{self, canonicalize},
@@ -257,7 +257,7 @@ fn realpath_canonicalize<P: AsRef<OsStr>>(path: P) -> io::Result<std::path::Path
     let native = posix_rt::pathconv::posix_to_win(path.as_ref());
     let canon = canonicalize(native).map_err(|e| {
         if e.kind() == io::ErrorKind::NotFound {
-            io::Error::new(io::ErrorKind::NotFound, "No such file or directory")
+            io::Error::new(io::ErrorKind::NotFound, "No such file or directory (os error 2)")
         } else {
             e
         }
@@ -316,7 +316,7 @@ pub fn wrealpath(pathname: &wstr) -> io::Result<WString> {
             narrow_path.truncate(1);
         }
         if narrow_path == b"/" {
-            return Some(WString::from_str("/"));
+            return Ok(WString::from_str("/"));
         }
     }
 

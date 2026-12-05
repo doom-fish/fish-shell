@@ -14,7 +14,6 @@ use std::sync::{LazyLock, Mutex};
 use std::{
     cell::{RefCell, RefMut},
     ops::{Deref, DerefMut},
-    sync::atomic::{AtomicU8, Ordering},
 };
 #[cfg(unix)]
 use std::os::{fd::RawFd, unix::ffi::OsStrExt as _};

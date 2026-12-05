@@ -6,9 +6,9 @@ use libc::{S_IFBLK, S_IFCHR, S_IFDIR, S_IFIFO, S_IFLNK, S_IFMT, S_IFREG, S_IFSOC
 use nix::{errno::Errno, fcntl::AtFlags, sys::stat::fstatat};
 use std::{cell::Cell, io, ptr::NonNull};
 #[cfg(unix)]
-use std::os::fd::{BorrowedFd, RawFd};
+use std::os::fd::BorrowedFd;
 #[cfg(windows)]
-use osfd_win::{BorrowedFd, RawFd};
+use osfd_win::BorrowedFd;
 
 /// Types of files that may be in a directory.
 #[derive(Clone, Copy, Debug, PartialEq)]

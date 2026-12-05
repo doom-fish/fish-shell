@@ -29,7 +29,7 @@ mod test_expressions {
             .map(|st| st.st_mode & 0o170000)
     }
 
-    #[derive(Copy, Clone, PartialEq, Eq)]
+    #[derive(Copy, Clone, PartialEq)]
     pub(super) enum Token {
         Unknown,                         // Arbitrary string
         Unary(UnaryToken),               // Takes one string/file

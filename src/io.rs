@@ -10,7 +10,6 @@ use crate::{
     redirection::{RedirectionMode, RedirectionSpecList},
     wutil::{perror_io, perror_nix, unescape_bytes_and_write_to_fd, wdirname, wstat},
 };
-use fish_util::perror;
 use fish_widestring::{bytes2wcstring, wcs2bytes};
 use libc::STDOUT_FILENO;
 use nix::{errno::Errno, fcntl::OFlag, sys::stat::Mode};
@@ -652,8 +651,7 @@ impl IoChain {
                 // errno, but `perror` reads it — restore the open() errno captured
                 // by the caller so the message is correct (e.g. "Is a directory"
                 // for EISDIR instead of a stale "Unknown error").
-                errno::set_errno(Errno(err));
-                perror("open");
+                crate::wutil::perror_nix("open", err);
             }
         };
 
@@ -702,7 +700,7 @@ impl IoChain {
                             } else if spec.mode != RedirectionMode::TryInput
                                 && should_flog!(warning)
                             {
-                                print_error(Errno::last(), &spec.target);
+                                print_error(err, &spec.target);
                             }
                             // If opening a file fails, insert a closed FD instead of the file redirection
                             // and return false. This lets execution potentially recover and at least gives

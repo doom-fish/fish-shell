@@ -4,7 +4,10 @@ use crate::{parse_util::unescape_wildcards, wutil::unescape_bytes_and_write_to_f
 use fish_widestring::wcs2bytes;
 use libc::c_int;
 use nix::unistd;
+#[cfg(unix)]
 use std::os::fd::BorrowedFd;
+#[cfg(windows)]
+use osfd_win::BorrowedFd;
 use std::sync::atomic::{AtomicI32, Ordering};
 
 #[rustfmt::skip::macros(category)]

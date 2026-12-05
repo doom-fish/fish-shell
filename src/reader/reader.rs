@@ -163,7 +163,7 @@ use std::{
     time::{Duration, Instant},
 };
 #[cfg(unix)]    use std::os::fd::{AsRawFd as _, BorrowedFd, FromRawFd as _, OwnedFd, RawFd};
-#[cfg(windows)] use osfd_win::{AsRawFd as _, BorrowedFd, FromRawFd as _, OwnedFd, RawFd};
+#[cfg(windows)] use osfd_win::{AsRawFd as _, BorrowedFd, RawFd};
 
 /// A description of where fish is in the process of exiting.
 #[repr(u8)]

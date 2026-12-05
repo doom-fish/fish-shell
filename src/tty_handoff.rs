@@ -23,10 +23,6 @@ use nix::errno::Errno;
 use nix::sys::termios::tcgetattr;
 use nix::sys::wait::{WaitPidFlag, waitpid};
 use nix::unistd::{Pid as NullablePid, getpgrp, tcgetpgrp, tcsetpgrp};
-#[cfg(unix)]
-use std::os::fd::BorrowedFd;
-#[cfg(windows)]
-use osfd_win::BorrowedFd;
 use std::sync::{
     OnceLock,
     atomic::{AtomicPtr, Ordering},
